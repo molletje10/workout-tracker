@@ -18,7 +18,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
-  padding-bottom: 2rem;
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }
 
 .app-header {
@@ -40,31 +40,38 @@ body {
 }
 
 .tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
   display: flex;
-  gap: 0.5rem;
-  padding: 0 1rem;
-  margin-bottom: 1rem;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .tab-btn {
   flex: 1;
-  padding: 0.6rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  padding: 1rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
   color: var(--text-dim);
-  border-radius: 8px;
   font-size: 0.95rem;
   cursor: pointer;
+}
+.tab-btn:last-child {
+  border-right: none;
 }
 .tab-btn.active {
   background: var(--accent-dim);
   color: white;
-  border-color: var(--accent);
 }
 
 main {
   max-width: 560px;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0.5rem 1rem 0;
 }
 
 .tab-panel { display: none; }
@@ -312,7 +319,7 @@ button {
 canvas {
   width: 100%;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: 10px;
 }
 

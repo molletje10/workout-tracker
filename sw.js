@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workout-tracker-v10';
+const CACHE_NAME = 'workout-tracker-v21';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './logo.svg'];
 
 self.addEventListener('install', (event) => {
@@ -17,8 +17,18 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first: always try to get the latest version when online, and
+// only fall back to the cached copy when the network is unavailable.
+// (A cache-first strategy here would keep serving a stale version forever,
+// since it would never re-check the network once something was cached.)
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
