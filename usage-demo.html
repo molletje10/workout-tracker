@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Logo usage demo</title>
+<style>
+  body {
+    margin: 0;
+    padding: 40px;
+    background: #e5e5e5;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    align-items: flex-start;
+  }
+  .demo-block {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  .demo-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #888;
+    margin-bottom: 12px;
+  }
+
+  /* Browser tab mockup */
+  .browser {
+    width: 360px;
+  }
+  .browser-tabs {
+    display: flex;
+    background: #dcdcdc;
+    border-radius: 10px 10px 0 0;
+    padding: 8px 8px 0;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f4f4f4;
+    border-radius: 8px 8px 0 0;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #333;
+  }
+  .tab img { width: 16px; height: 16px; }
+  .browser-bar {
+    background: #f4f4f4;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #666;
+    border-bottom: 1px solid #ddd;
+  }
+  .browser-body {
+    background: #0a0a0a;
+    padding: 20px;
+    border-radius: 0 0 10px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .browser-body img { width: 28px; height: 28px; }
+  .browser-body span { color: #f5f5f5; font-weight: 700; font-size: 16px; }
+
+  /* Phone home screen mockup */
+  .phone {
+    width: 260px;
+    background: linear-gradient(160deg, #3a3f58, #1a1c29);
+    border-radius: 36px;
+    padding: 24px 18px;
+  }
+  .app-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+  .app-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.15);
+  }
+  .app-icon.wm {
+    background: none;
+  }
+  .app-icon.wm img { width: 100%; height: 100%; }
+  .app-icon-label {
+    text-align: center;
+    font-size: 9px;
+    color: #eee;
+    margin-top: 4px;
+  }
+  .app-slot { display: flex; flex-direction: column; align-items: center; }
+
+  /* Favicon strip */
+  .sizes {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+  }
+  .sizes div { text-align: center; }
+  .sizes img { display: block; }
+  .sizes span { font-size: 11px; color: #888; }
+</style>
+</head>
+<body>
+
+  <div class="demo-block browser">
+    <div class="demo-label">Browser tab (favicon)</div>
+    <div class="browser-tabs">
+      <div class="tab"><img src="logo.svg" alt=""> Workout Tracker</div>
+    </div>
+    <div class="browser-bar">workout-tracker.app</div>
+    <div class="browser-body"><img src="logo.svg" alt=""><span>Workout Tracker</span></div>
+  </div>
+
+  <div class="demo-block">
+    <div class="demo-label">Phone home screen icon</div>
+    <div class="phone">
+      <div class="app-grid">
+        <div class="app-slot"><div class="app-icon"></div></div>
+        <div class="app-slot"><div class="app-icon"></div></div>
+        <div class="app-slot"><div class="app-icon wm"><img src="logo.svg" alt="Workout Tracker"></div><div class="app-icon-label">Workout</div></div>
+        <div class="app-slot"><div class="app-icon"></div></div>
+        <div class="app-slot"><div class="app-icon"></div></div>
+        <div class="app-slot"><div class="app-icon"></div></div>
+        <div class="app-slot"><div class="app-icon"></div></div>
+        <div class="app-slot"><div class="app-icon"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-block">
+    <div class="demo-label">Icon at different sizes</div>
+    <div class="sizes">
+      <div><img src="logo.svg" width="64" height="64"><span>64px</span></div>
+      <div><img src="logo.svg" width="40" height="40"><span>40px</span></div>
+      <div><img src="logo.svg" width="24" height="24"><span>24px</span></div>
+      <div><img src="logo.svg" width="16" height="16"><span>16px</span></div>
+    </div>
+  </div>
+
+</body>
+</html>

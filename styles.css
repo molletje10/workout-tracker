@@ -1,0 +1,345 @@
+:root {
+  --bg: #0a0a0a;
+  --surface: #161616;
+  --surface-2: #202020;
+  --border: #2a2a2a;
+  --text: #f5f5f5;
+  --text-dim: #8a8a8a;
+  --accent: #ffffff;
+  --accent-dim: #2a2a2a;
+  --danger: #f87171;
+  --positive: #4ade80;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 2rem;
+}
+
+.app-header {
+  padding: 1.25rem 1rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.app-logo {
+  width: 36px;
+  height: auto;
+  display: block;
+}
+.app-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 0.02em;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  margin-bottom: 1rem;
+}
+.tab-btn {
+  flex: 1;
+  padding: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: var(--accent-dim);
+  color: white;
+  border-color: var(--accent);
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.field {
+  margin-bottom: 0.85rem;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-bottom: 0.35rem;
+}
+.field-label.label-primary {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.exercise-field {
+  position: relative;
+}
+
+.exercise-dropdown {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 20;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.exercise-dropdown.open {
+  display: block;
+}
+.exercise-dropdown .exercise-option {
+  padding: 0.6rem 0.7rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.exercise-dropdown .exercise-option:hover {
+  background: var(--surface-2);
+}
+.exercise-dropdown .exercise-empty {
+  padding: 0.6rem 0.7rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.6rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 1rem;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#sets-container {
+  margin-bottom: 0.75rem;
+}
+
+.set-row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.set-row .set-index {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  width: 1.5rem;
+}
+.set-row input {
+  margin-top: 0;
+}
+.set-row .remove-set-btn {
+  background: none;
+  border: none;
+  color: var(--danger);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0 0.3rem;
+}
+
+button {
+  font-family: inherit;
+}
+
+.primary-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--accent);
+  color: #0a0a0a;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 0.25rem;
+}
+.primary-btn:active { opacity: 0.85; }
+
+.secondary-btn {
+  width: 100%;
+  padding: 0.55rem;
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--accent);
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-size: 1rem;
+  color: var(--text-dim);
+  margin: 1.5rem 0 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.chart-title {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin: 1.25rem 0 0.5rem;
+}
+
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.session-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+}
+
+.session-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.session-card-header .exercise-name {
+  font-weight: 600;
+}
+.session-card-header .session-date {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.session-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.set-pill {
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.change-badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-bottom: 0.5rem;
+}
+.change-badge.positive {
+  color: var(--positive);
+}
+.change-badge.negative {
+  color: var(--danger);
+}
+
+.card-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+.card-actions button {
+  background: none;
+  border: none;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0;
+}
+.card-actions .delete-btn { color: var(--danger); }
+.card-actions .edit-btn { color: var(--accent); }
+
+.empty-state {
+  color: var(--text-dim);
+  text-align: center;
+  padding: 2rem 1rem;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.stats-row {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.stat-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem;
+  text-align: center;
+}
+.stat-label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+.stat-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 0.2rem;
+}
+
+canvas {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.exercise-block {
+  padding: 1rem 0 1.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.exercise-block:last-child {
+  border-bottom: none;
+}
+.exercise-block-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+.history-details {
+  margin-top: 1rem;
+}
+.history-details summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+.history-details .card-list {
+  margin-top: 0.75rem;
+}
