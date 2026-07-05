@@ -39,7 +39,6 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.classList.add('active');
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
     if (btn.dataset.tab === 'progress') renderProgressTab();
-    if (btn.dataset.tab === 'bmi') renderBmiTab();
   });
 });
 
@@ -248,6 +247,9 @@ function renderRecentList() {
 }
 
 // ---------- Progress tab ----------
+const progressSearchInput = document.getElementById('progress-search');
+progressSearchInput.addEventListener('input', renderProgressTab);
+
 function mondayOf(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
   const day = d.getDay();
@@ -256,49 +258,73 @@ function mondayOf(dateStr) {
   return toDateStr(d);
 }
 
+// ISO 8601 week number (1-52/53) for a given YYYY-MM-DD date string.
+function weekNumberOf(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+  const yearStart = new Date(d.getFullYear(), 0, 1);
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+}
+
+// Week number relative to a start date, where the week containing
+// startDateStr is "week 1".
+function relativeWeekNumber(dateStr, startDateStr) {
+  const startMonday = new Date(mondayOf(startDateStr) + 'T00:00:00');
+  const dateMonday = new Date(mondayOf(dateStr) + 'T00:00:00');
+  const diffWeeks = Math.round((dateMonday - startMonday) / (7 * 24 * 60 * 60 * 1000));
+  return diffWeeks + 1;
+}
+
 function renderWeeklyCountChart() {
   const canvas = document.getElementById('chart-weekly-count');
-  const uniqueDates = [...new Set(sessions.map((s) => s.date))].sort();
-  if (uniqueDates.length === 0) return;
+  const currentYear = new Date().getFullYear();
+  const uniqueDates = [...new Set(sessions.map((s) => s.date))].filter(
+    (date) => new Date(date + 'T00:00:00').getFullYear() === currentYear
+  );
 
   const weekCounts = {};
   uniqueDates.forEach((date) => {
-    const week = mondayOf(date);
+    const week = weekNumberOf(date);
     weekCounts[week] = (weekCounts[week] || 0) + 1;
   });
 
-  const firstWeek = mondayOf(uniqueDates[0]);
-  const lastWeek = mondayOf(todayStr());
-
-  const weeks = [];
-  const cursor = new Date(firstWeek + 'T00:00:00');
-  const end = new Date(lastWeek + 'T00:00:00');
-  while (cursor <= end) {
-    weeks.push(toDateStr(cursor));
-    cursor.setDate(cursor.getDate() + 7);
+  const labels = [];
+  const counts = [];
+  for (let week = 1; week <= 52; week++) {
+    labels.push(String(week));
+    counts.push(weekCounts[week] || 0);
   }
 
-  const counts = weeks.map((w) => weekCounts[w] || 0);
-  const labels = weeks.map((w) => formatDate(w));
-
-  drawBarChart(canvas, labels, counts, '#ffffff');
+  drawBarChart(canvas, labels, counts, '#ffffff', { max: 7, step: 1 });
 }
 
 function renderProgressTab() {
-  const names = [...new Set(sessions.map((s) => s.exercise))].sort();
+  const allNames = [...new Set(sessions.map((s) => s.exercise))].sort();
   const emptyEl = document.getElementById('progress-empty');
   const overviewEl = document.getElementById('progress-overview');
+  const noResultsEl = document.getElementById('progress-no-results');
   const container = document.getElementById('progress-exercises');
 
-  if (names.length === 0) {
+  if (allNames.length === 0) {
     emptyEl.style.display = 'block';
     overviewEl.style.display = 'none';
+    noResultsEl.style.display = 'none';
     container.innerHTML = '';
     return;
   }
   emptyEl.style.display = 'none';
   overviewEl.style.display = 'block';
   renderWeeklyCountChart();
+
+  const query = progressSearchInput.value.trim().toLowerCase();
+  const names = allNames.filter((n) => n.toLowerCase().includes(query));
+
+  if (names.length === 0) {
+    noResultsEl.style.display = 'block';
+    container.innerHTML = '';
+    return;
+  }
+  noResultsEl.style.display = 'none';
 
   container.innerHTML = names.map((name, i) => exerciseBlockHtml(name, i)).join('');
 
@@ -308,11 +334,10 @@ function renderProgressTab() {
       .sort((a, b) => a.date.localeCompare(b.date));
 
     const maxWeights = exerciseSessions.map((s) => Math.max(...s.sets.map((x) => x.weight)));
-    const volumes = exerciseSessions.map((s) => s.sets.reduce((sum, x) => sum + x.weight * x.reps, 0));
-    const labels = exerciseSessions.map((s) => formatDate(s.date));
+    const startDate = exerciseSessions[0].date;
+    const labels = exerciseSessions.map((s) => `Week ${relativeWeekNumber(s.date, startDate)}`);
 
     document.getElementById(`stat-best-weight-${i}`).textContent = `${Math.max(...maxWeights)} kg`;
-    document.getElementById(`stat-best-volume-${i}`).textContent = `${Math.max(...volumes)} kg`;
     document.getElementById(`stat-sessions-${i}`).textContent = exerciseSessions.length;
 
     drawLineChart(document.getElementById(`chart-weight-${i}`), labels, maxWeights, '#ffffff', { step: 10, minMax: 100 });
@@ -334,17 +359,13 @@ function exerciseBlockHtml(name, i) {
           <div class="stat-value" id="stat-best-weight-${i}">-</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Best Volume</div>
-          <div class="stat-value" id="stat-best-volume-${i}">-</div>
-        </div>
-        <div class="stat-card">
           <div class="stat-label">Sessions</div>
           <div class="stat-value" id="stat-sessions-${i}">-</div>
         </div>
       </div>
 
       <h3 class="chart-title">Max Weight per Session</h3>
-      <canvas id="chart-weight-${i}" height="160"></canvas>
+      <canvas id="chart-weight-${i}" height="160" style="height:160px"></canvas>
 
       <details class="history-details">
         <summary>History</summary>
@@ -354,118 +375,11 @@ function exerciseBlockHtml(name, i) {
   `;
 }
 
-// ---------- BMI tab ----------
-const BMI_STORAGE_KEY = 'bmiData';
-
-function loadBmiData() {
-  try {
-    const raw = localStorage.getItem(BMI_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : { height: null, entries: [] };
-  } catch {
-    return { height: null, entries: [] };
-  }
-}
-
-function saveBmiData(data) {
-  localStorage.setItem(BMI_STORAGE_KEY, JSON.stringify(data));
-}
-
-let bmiData = loadBmiData();
-
-const heightInput = document.getElementById('height-input');
-const bmiForm = document.getElementById('bmi-form');
-const bmiDateInput = document.getElementById('bmi-date-input');
-const bmiWeightInput = document.getElementById('bmi-weight-input');
-
-function calcBmi(weight, heightCm) {
-  const h = heightCm / 100;
-  return weight / (h * h);
-}
-
-function initBmiForm() {
-  if (bmiData.height) heightInput.value = bmiData.height;
-  bmiDateInput.value = todayStr();
-}
-
-heightInput.addEventListener('change', () => {
-  const h = parseFloat(heightInput.value);
-  bmiData.height = isNaN(h) ? null : h;
-  saveBmiData(bmiData);
-  renderBmiTab();
-});
-
-bmiForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const date = bmiDateInput.value;
-  const weight = parseFloat(bmiWeightInput.value);
-  if (!date || isNaN(weight)) return;
-
-  bmiData.entries.push({ id: crypto.randomUUID(), date, weight });
-  saveBmiData(bmiData);
-  bmiWeightInput.value = '';
-  bmiDateInput.value = todayStr();
-  renderBmiTab();
-});
-
-function deleteBmiEntry(id) {
-  if (!confirm('Delete this entry?')) return;
-  bmiData.entries = bmiData.entries.filter((e) => e.id !== id);
-  saveBmiData(bmiData);
-  renderBmiTab();
-}
-
-function bmiEntryCardHtml(entry, height) {
-  const bmi = calcBmi(entry.weight, height).toFixed(1);
-  return `
-    <div class="session-card" data-id="${entry.id}">
-      <div class="session-card-header">
-        <span class="exercise-name">${entry.weight} kg &middot; BMI ${bmi}</span>
-        <span class="session-date">${formatDate(entry.date)}</span>
-      </div>
-      <div class="card-actions">
-        <button class="delete-btn" data-action="delete">Delete</button>
-      </div>
-    </div>
-  `;
-}
-
-function renderBmiTab() {
-  const emptyEl = document.getElementById('bmi-empty');
-  const contentEl = document.getElementById('bmi-content');
-  const height = bmiData.height;
-  const entries = [...bmiData.entries].sort((a, b) => a.date.localeCompare(b.date));
-
-  if (!height || entries.length === 0) {
-    emptyEl.style.display = 'block';
-    contentEl.style.display = 'none';
-    return;
-  }
-  emptyEl.style.display = 'none';
-  contentEl.style.display = 'block';
-
-  const bmis = entries.map((e) => Math.round(calcBmi(e.weight, height) * 10) / 10);
-  const labels = entries.map((e) => formatDate(e.date));
-  const latest = entries[entries.length - 1];
-
-  document.getElementById('stat-current-bmi').textContent = calcBmi(latest.weight, height).toFixed(1);
-  document.getElementById('stat-current-weight').textContent = `${latest.weight} kg`;
-  document.getElementById('stat-bmi-entries').textContent = entries.length;
-
-  drawLineChart(document.getElementById('chart-bmi'), labels, bmis, '#ffffff');
-
-  const historyContainer = document.getElementById('bmi-history-list');
-  historyContainer.innerHTML = [...entries].reverse().map((e) => bmiEntryCardHtml(e, height)).join('');
-  historyContainer.querySelectorAll('.session-card').forEach((card) => {
-    const id = card.dataset.id;
-    card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteBmiEntry(id));
-  });
-}
-
 // ---------- Canvas bar chart ----------
-function drawBarChart(canvas, labels, values, color) {
+function drawBarChart(canvas, labels, values, color, opts = {}) {
   const dpr = window.devicePixelRatio || 1;
   const cssWidth = canvas.clientWidth || canvas.parentElement.clientWidth;
-  const cssHeight = canvas.height;
+  const cssHeight = canvas.clientHeight;
   canvas.width = cssWidth * dpr;
   canvas.height = cssHeight * dpr;
   const ctx = canvas.getContext('2d');
@@ -478,9 +392,8 @@ function drawBarChart(canvas, labels, values, color) {
   const w = cssWidth - padding.left - padding.right;
   const h = cssHeight - padding.top - padding.bottom;
 
-  const maxValue = Math.max(...values, 1);
-  const niceStep = maxValue <= 5 ? 1 : Math.ceil(maxValue / 5);
-  const axisMax = Math.ceil(maxValue / niceStep) * niceStep;
+  const niceStep = opts.step || (Math.max(...values, 1) <= 5 ? 1 : Math.ceil(Math.max(...values, 1) / 5));
+  const axisMax = opts.max || Math.ceil(Math.max(...values, 1) / niceStep) * niceStep;
 
   const yFor = (v) => padding.top + h - (v / axisMax) * h;
 
@@ -496,6 +409,15 @@ function drawBarChart(canvas, labels, values, color) {
     ctx.lineTo(padding.left + w, y);
     ctx.stroke();
     ctx.fillText(v.toString(), 4, y + 3);
+  }
+
+  // vertical grid lines, spaced to match the horizontal rows (equal squares)
+  const cellSize = h / (axisMax / niceStep);
+  for (let x = 0; x <= w; x += cellSize) {
+    ctx.beginPath();
+    ctx.moveTo(padding.left + x, padding.top);
+    ctx.lineTo(padding.left + x, padding.top + h);
+    ctx.stroke();
   }
 
   // bars
@@ -535,7 +457,7 @@ function drawBarChart(canvas, labels, values, color) {
 function drawLineChart(canvas, labels, values, color, opts = {}) {
   const dpr = window.devicePixelRatio || 1;
   const cssWidth = canvas.clientWidth || canvas.parentElement.clientWidth;
-  const cssHeight = canvas.height;
+  const cssHeight = canvas.clientHeight;
   canvas.width = cssWidth * dpr;
   canvas.height = cssHeight * dpr;
   const ctx = canvas.getContext('2d');
@@ -573,6 +495,16 @@ function drawLineChart(canvas, labels, values, color, opts = {}) {
     ctx.stroke();
     ctx.fillText(Math.round(v).toString(), 4, y + 3);
   });
+
+  // vertical grid lines, spaced to match the horizontal rows (equal squares)
+  const rows = gridValues.length - 1;
+  const cellSize = h / rows;
+  for (let x = 0; x <= w; x += cellSize) {
+    ctx.beginPath();
+    ctx.moveTo(padding.left + x, padding.top);
+    ctx.lineTo(padding.left + x, padding.top + h);
+    ctx.stroke();
+  }
 
   // line
   ctx.strokeStyle = color;
@@ -621,8 +553,6 @@ function escapeHtml(str) {
 resetForm();
 renderRecentList();
 renderProgressTab();
-initBmiForm();
-renderBmiTab();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

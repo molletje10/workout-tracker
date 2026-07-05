@@ -7,7 +7,7 @@
 <title>Workout Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <header class="app-header">
@@ -16,9 +16,8 @@
 </header>
 
 <nav class="tabs">
-  <button class="tab-btn active" data-tab="log">Log</button>
+  <button class="tab-btn active" data-tab="log">Session</button>
   <button class="tab-btn" data-tab="progress">Progress</button>
-  <button class="tab-btn" data-tab="bmi">BMI</button>
 </nav>
 
 <main>
@@ -50,62 +49,21 @@
 
   <!-- PROGRESS TAB -->
   <section id="tab-progress" class="tab-panel">
+    <div class="field">
+      <input type="text" id="progress-search" placeholder="Search exercises..." autocomplete="off">
+    </div>
+
     <div id="progress-empty" class="empty-state">Log a workout to see progression here.</div>
     <div id="progress-overview" style="display:none;">
       <h2 class="section-title">Workouts per Week</h2>
-      <canvas id="chart-weekly-count" height="160"></canvas>
+      <canvas id="chart-weekly-count" height="160" style="height:160px"></canvas>
     </div>
+    <div id="progress-no-results" class="empty-state" style="display:none;">No exercises match your search.</div>
     <div id="progress-exercises"></div>
   </section>
 
-  <!-- BMI TAB -->
-  <section id="tab-bmi" class="tab-panel">
-    <div class="field">
-      <label for="height-input" class="field-label label-primary">Height (cm)</label>
-      <input type="number" id="height-input" min="0" step="0.1" placeholder="e.g. 180">
-    </div>
-
-    <form id="bmi-form">
-      <div class="field">
-        <label for="bmi-date-input" class="field-label">Date</label>
-        <input type="date" id="bmi-date-input" required>
-      </div>
-
-      <div class="field">
-        <label for="bmi-weight-input" class="field-label">Weight (kg)</label>
-        <input type="number" id="bmi-weight-input" min="0" step="0.1" placeholder="e.g. 75" required>
-      </div>
-
-      <button type="submit" class="primary-btn">Save Weight</button>
-    </form>
-
-    <div id="bmi-empty" class="empty-state">Enter your height and log a weight to see BMI progression.</div>
-
-    <div id="bmi-content" style="display:none;">
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="stat-label">Current BMI</div>
-          <div class="stat-value" id="stat-current-bmi">-</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Current Weight</div>
-          <div class="stat-value" id="stat-current-weight">-</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Entries</div>
-          <div class="stat-value" id="stat-bmi-entries">-</div>
-        </div>
-      </div>
-
-      <h3 class="chart-title">BMI Progression</h3>
-      <canvas id="chart-bmi" height="180"></canvas>
-
-      <h2 class="section-title">History</h2>
-      <div id="bmi-history-list" class="card-list"></div>
-    </div>
-  </section>
 </main>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
