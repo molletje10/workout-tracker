@@ -7,7 +7,7 @@
 <title>Workout Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
 <header class="app-header">
@@ -18,6 +18,7 @@
 <nav class="tabs">
   <button class="tab-btn active" data-tab="log">Session</button>
   <button class="tab-btn" data-tab="progress">Progress</button>
+  <button class="tab-btn" data-tab="account">Account</button>
 </nav>
 
 <main>
@@ -55,6 +56,10 @@
 
     <div id="progress-empty" class="empty-state">Log a workout to see progression here.</div>
     <div id="progress-overview" style="display:none;">
+      <h2 class="section-title">All Workouts</h2>
+      <canvas id="chart-total-workouts" height="480" style="height:480px"></canvas>
+      <div id="total-workouts-legend" class="chart-legend"></div>
+
       <h2 class="section-title">Workouts per Week</h2>
       <canvas id="chart-weekly-count" height="160" style="height:160px"></canvas>
     </div>
@@ -62,8 +67,87 @@
     <div id="progress-exercises"></div>
   </section>
 
+  <!-- ACCOUNT TAB -->
+  <section id="tab-account" class="tab-panel">
+    <div id="account-loading" class="empty-state">Loading...</div>
+
+    <!-- Shown when logged out -->
+    <div id="account-logged-out" style="display:none;">
+      <div class="auth-provider-buttons">
+        <button type="button" id="google-signin-btn" class="secondary-btn auth-provider-btn">
+          <svg class="auth-provider-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.6 20.5H42V20.4H24v7.2h11.3c-1.6 4.7-6.1 8.1-11.3 8.1-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.1-5.1C34.5 6.1 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.4-.4-3.5z"/>
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.5 18.9 12.8 24 12.8c3.1 0 5.8 1.1 8 3l5.1-5.1C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+            <path fill="#4CAF50" d="M24 44c5.4 0 10.3-2.1 14-5.5l-6.5-5.5c-2 1.5-4.6 2.5-7.5 2.5-5.2 0-9.6-3.3-11.2-8L6 32.6C9.3 39.4 16.1 44 24 44z"/>
+            <path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.2-2.2 4.1-4 5.5l6.5 5.5C39.9 36.6 44 31 44 24c0-1.2-.1-2.4-.4-3.5z"/>
+          </svg>
+          Continue with Google
+        </button>
+        <button type="button" id="apple-signin-btn" class="secondary-btn auth-provider-btn">
+          <svg class="auth-provider-icon" viewBox="0 0 384 512" aria-hidden="true" fill="#f5f5f5">
+            <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141 4 184.8 4 273.5c0 26.2 4.8 53.3 14.4 81.2 12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+          </svg>
+          Continue with Apple
+        </button>
+      </div>
+
+      <div class="auth-divider">or</div>
+
+      <form id="email-auth-form">
+        <div class="field">
+          <label for="email-input" class="field-label">Email</label>
+          <input type="email" id="email-input" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password-input" class="field-label">Password</label>
+          <input type="password" id="password-input" placeholder="At least 6 characters" autocomplete="current-password" required>
+        </div>
+        <button type="submit" id="email-signin-btn" class="primary-btn">Sign In</button>
+        <button type="button" id="email-signup-btn" class="secondary-btn">Create Account</button>
+      </form>
+
+      <div class="auth-divider">or use your phone number</div>
+
+      <form id="phone-auth-form">
+        <div class="field">
+          <label for="phone-input" class="field-label">Phone number</label>
+          <input type="tel" id="phone-input" placeholder="+31612345678" autocomplete="tel" required>
+        </div>
+        <button type="submit" id="phone-send-btn" class="secondary-btn">Send Code</button>
+      </form>
+
+      <form id="phone-code-form" style="display:none;">
+        <div class="field">
+          <label for="phone-code-input" class="field-label">Verification code</label>
+          <input type="text" id="phone-code-input" inputmode="numeric" placeholder="123456" required>
+        </div>
+        <button type="submit" class="primary-btn">Verify Code</button>
+      </form>
+
+      <div id="auth-error" class="auth-error" style="display:none;"></div>
+      <div id="recaptcha-container"></div>
+    </div>
+
+    <!-- Shown when logged in -->
+    <div id="account-logged-in" style="display:none;">
+      <div class="stats-row">
+        <div class="stat-card" style="flex:1;">
+          <div class="stat-label">Signed in as</div>
+          <div class="stat-value" id="account-identity" style="font-size:0.95rem;">-</div>
+        </div>
+      </div>
+      <div id="sync-status" class="empty-state" style="padding:1rem;">Synced with the cloud.</div>
+      <button type="button" id="sign-out-btn" class="secondary-btn">Sign Out</button>
+    </div>
+  </section>
+
 </main>
 
-<script src="app.js?v=21"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js?v=1"></script>
+<script src="auth.js?v=1"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

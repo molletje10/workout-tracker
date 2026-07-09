@@ -26,10 +26,24 @@ function loadSessions() {
 
 function saveSessions(sessions) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  if (window.syncSessionsToCloud) window.syncSessionsToCloud(sessions);
 }
 
 let sessions = loadSessions();
 let editingId = null;
+
+// Exposed so auth.js (loaded separately) can read/replace the session
+// list when a user signs in or their cloud data changes.
+function getSessions() {
+  return sessions;
+}
+
+function setSessions(newSessions) {
+  sessions = newSessions;
+  saveSessions(sessions);
+  renderRecentList();
+  renderProgressTab();
+}
 
 // ---------- Tabs ----------
 document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -275,6 +289,50 @@ function relativeWeekNumber(dateStr, startDateStr) {
   return diffWeeks + 1;
 }
 
+// 30 distinct, evenly-spaced colors (one per workout) generated around the
+// color wheel, so every exercise gets its own visibly different color.
+const CHART_PALETTE = Array.from({ length: 30 }, (_, i) => `hsl(${Math.round((i * 360) / 30)}, 72%, 65%)`);
+
+function renderTotalWorkoutsChart() {
+  const canvas = document.getElementById('chart-total-workouts');
+  const legendEl = document.getElementById('total-workouts-legend');
+  const names = [...new Set(sessions.map((s) => s.exercise))].sort();
+
+  // Week 1 = the week of that exercise's own first session, so every
+  // line starts at the same spot (the left edge / y-axis), regardless
+  // of when that exercise was first logged relative to the others.
+  const series = names.map((name, i) => {
+    const exerciseSessions = sessions
+      .filter((s) => s.exercise === name)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const exerciseStartDate = exerciseSessions[0].date;
+
+    const weekMap = {};
+    exerciseSessions.forEach((s) => {
+      const week = relativeWeekNumber(s.date, exerciseStartDate);
+      const maxWeight = Math.max(...s.sets.map((x) => x.weight));
+      weekMap[week] = Math.max(weekMap[week] || 0, maxWeight);
+    });
+
+    const points = Object.keys(weekMap)
+      .map((week) => ({ x: Number(week), y: weekMap[week] }))
+      .sort((a, b) => a.x - b.x);
+
+    return { name, color: CHART_PALETTE[i % CHART_PALETTE.length], points };
+  });
+
+  const maxWeek = Math.max(...series.flatMap((s) => s.points.map((p) => p.x)), 1);
+
+  drawMultiLineChartByX(canvas, series, { xMin: 1, xMax: maxWeek, step: 12.5, max: 125 });
+
+  legendEl.innerHTML = series
+    .map(
+      (s) =>
+        `<span class="legend-item"><span class="legend-swatch" style="background:${s.color}"></span>${escapeHtml(s.name)}</span>`
+    )
+    .join('');
+}
+
 function renderWeeklyCountChart() {
   const canvas = document.getElementById('chart-weekly-count');
   const currentYear = new Date().getFullYear();
@@ -314,6 +372,7 @@ function renderProgressTab() {
   }
   emptyEl.style.display = 'none';
   overviewEl.style.display = 'block';
+  renderTotalWorkoutsChart();
   renderWeeklyCountChart();
 
   const query = progressSearchInput.value.trim().toLowerCase();
@@ -340,7 +399,8 @@ function renderProgressTab() {
     document.getElementById(`stat-best-weight-${i}`).textContent = `${Math.max(...maxWeights)} kg`;
     document.getElementById(`stat-sessions-${i}`).textContent = exerciseSessions.length;
 
-    drawLineChart(document.getElementById(`chart-weight-${i}`), labels, maxWeights, '#ffffff', { step: 10, minMax: 100 });
+    const color = CHART_PALETTE[allNames.indexOf(name) % CHART_PALETTE.length];
+    drawLineChart(document.getElementById(`chart-weight-${i}`), labels, maxWeights, color, { step: 10, minMax: 100 });
 
     const historyContainer = document.getElementById(`history-list-${i}`);
     const historyHtml = [...exerciseSessions].reverse().map(sessionCardHtml).join('');
@@ -453,6 +513,87 @@ function drawBarChart(canvas, labels, values, color, opts = {}) {
   ctx.textAlign = 'left';
 }
 
+// ---------- Canvas multi-line chart (points positioned by real x-value) ----------
+function drawMultiLineChartByX(canvas, series, opts = {}) {
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = canvas.clientWidth || canvas.parentElement.clientWidth;
+  const cssHeight = canvas.clientHeight;
+  canvas.width = cssWidth * dpr;
+  canvas.height = cssHeight * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+  if (series.length === 0) return;
+
+  const padding = { top: 16, right: 16, bottom: 24, left: 40 };
+  const w = cssWidth - padding.left - padding.right;
+  const h = cssHeight - padding.top - padding.bottom;
+
+  const xMin = opts.xMin ?? 0;
+  const xMax = opts.xMax ?? 1;
+  const step = opts.step || 1;
+  const allValues = series.flatMap((s) => s.points.map((p) => p.y));
+  const max = opts.max || Math.max(Math.ceil(Math.max(...allValues, 0) / step) * step, step);
+
+  const xFor = (x) => padding.left + ((x - xMin) / (xMax - xMin)) * w;
+  const yFor = (v) => padding.top + h - (v / max) * h;
+
+  // grid lines + y labels
+  ctx.strokeStyle = '#2a2a2a';
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = '10px sans-serif';
+  ctx.lineWidth = 1;
+  const gridValues = Array.from({ length: max / step + 1 }, (_, i) => i * step);
+  gridValues.forEach((v) => {
+    const y = yFor(v);
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(padding.left + w, y);
+    ctx.stroke();
+    ctx.fillText(Math.round(v).toString(), 4, y + 3);
+  });
+
+  // vertical grid lines, spaced to match the horizontal rows (equal squares)
+  const rows = gridValues.length - 1;
+  const cellSize = h / rows;
+  for (let x = 0; x <= w; x += cellSize) {
+    ctx.beginPath();
+    ctx.moveTo(padding.left + x, padding.top);
+    ctx.lineTo(padding.left + x, padding.top + h);
+    ctx.stroke();
+  }
+
+  // one line per series, each in its own color (no point markers),
+  // positioned by each point's real x-value (e.g. week number)
+  series.forEach(({ color, points }) => {
+    if (points.length === 0) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    points.forEach((p, i) => {
+      const x = xFor(p.x);
+      const y = yFor(p.y);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+
+  // x labels: start, middle, end of the shared x-range
+  ctx.fillStyle = '#9ca3af';
+  const xMid = Math.round((xMin + xMax) / 2);
+  [
+    { val: xMin, align: 'left' },
+    { val: xMid, align: 'center' },
+    { val: xMax, align: 'right' },
+  ].forEach(({ val, align }) => {
+    ctx.textAlign = align;
+    ctx.fillText(String(val), xFor(val), padding.top + h + 16);
+  });
+  ctx.textAlign = 'left';
+}
+
 // ---------- Canvas line chart ----------
 function drawLineChart(canvas, labels, values, color, opts = {}) {
   const dpr = window.devicePixelRatio || 1;
@@ -506,7 +647,7 @@ function drawLineChart(canvas, labels, values, color, opts = {}) {
     ctx.stroke();
   }
 
-  // line
+  // line (no point markers)
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -517,14 +658,6 @@ function drawLineChart(canvas, labels, values, color, opts = {}) {
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
-
-  // points
-  ctx.fillStyle = color;
-  values.forEach((v, i) => {
-    ctx.beginPath();
-    ctx.arc(xFor(i), yFor(v), 3, 0, Math.PI * 2);
-    ctx.fill();
-  });
 
   // x labels (first, middle, last to avoid crowding)
   ctx.fillStyle = '#9ca3af';

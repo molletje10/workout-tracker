@@ -1,5 +1,14 @@
-const CACHE_NAME = 'workout-tracker-v21';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './logo.svg'];
+const CACHE_NAME = 'workout-tracker-v33';
+const ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './firebase-config.js',
+  './auth.js',
+  './manifest.json',
+  './logo.svg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
